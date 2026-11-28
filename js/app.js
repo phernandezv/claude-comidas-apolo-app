@@ -2,7 +2,7 @@ import {
   RACION, totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, planTandas, rendimiento,
   estadoPreparaciones, historialPreparaciones, mezclaAjustada, parTanda, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
-} from "./calc.js";
+} from "./calc.js?v=2026-11-28b"; // misma versión que en index.html
 
 const $ = (sel) => document.querySelector(sel);
 const nf = (dec) => new Intl.NumberFormat("es-CR", { maximumFractionDigits: dec });

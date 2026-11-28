@@ -34,6 +34,8 @@ En el repositorio: **Settings → Pages → Build and deployment → Source: "De
 
 ## Desarrollo
 
+Al publicar un cambio, subir la versión `?v=` en `index.html` (CSS y JS) y en el `import` de `js/app.js`: así Safari no mezcla archivos viejos guardados con los nuevos.
+
 ```bash
 python3 -m http.server 8000      # abrir http://localhost:8000 (los módulos JS no cargan con file://)
 node --test tests/*.test.mjs     # pruebas de los cálculos (Node 18+)

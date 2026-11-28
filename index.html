@@ -10,7 +10,8 @@
   <meta name="description" content="Ración diaria de Apolo, convertidor carne/verdura y conteo de bolsitas de comida.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐕</text></svg>">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css">
+  <!-- ?v=: subir en cada cambio para que los navegadores no mezclen archivos viejos y nuevos -->
+  <link rel="stylesheet" href="styles.css?v=2026-11-28b">
   <script>
     // Aplica el tema guardado antes de pintar, para que no parpadee. Claro por defecto.
     try { if (localStorage.getItem("apolo.tema") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
@@ -222,6 +223,6 @@
 
   <footer class="wrap foot">Hecho con cariño para Apolo 🐾</footer>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=2026-11-28b"></script>
 </body>
 </html>
