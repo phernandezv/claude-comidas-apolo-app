@@ -169,78 +169,56 @@ export const bolsitasPorPreparacion = DIAS_POR_PREPARACION * RACION.tomasDia;
 // ([{ fecha, bolsitas, quedaban? }]). Supuestos:
 //  - el día de una preparación las bolsitas nuevas no se tocan (ese día Apolo come de lo
 //    anterior) y desde el día siguiente come `RACION.tomasDia` por día;
-//  - se come primero lo más viejo;
-//  - lo que sobra de una preparación se suma a la siguiente. Si la preparación trae
-//    `quedaban` (bolsitas contadas a mano al prepararla), ese número reemplaza al
-//    estimado: sirve para cuando hubo bolsitas de más o algunos días comió otra cosa.
+//  - lo que sobra de una preparación pasa a la siguiente: cada preparación arranca con
+//    sus bolsitas nuevas + las que quedaban. Si la preparación trae `quedaban` (bolsitas
+//    contadas a mano al prepararla), ese número reemplaza al estimado: sirve para cuando
+//    hubo bolsitas de más o algunos días comió otra cosa.
+// Cada preparación cubre desde el día siguiente hasta que se acaba todo o llega la próxima.
 function simular(registro, hoy) {
   const orden = [...registro]
     .map((p, i) => ({ ...p, i }))
     .sort((a, b) => diasEntre(b.fecha, a.fecha) || a.i - b.i);
   if (!orden.length) return null;
   const lotes = orden.map((p) => ({
+    idx: p.i, // posición en `registro`, para poder corregirla o borrarla
     fecha: p.fecha,
     bolsitas: p.bolsitas,
     contadas: Number.isFinite(p.quedaban),
     quedaban: p.quedaban,
     quedabanAntes: 0,
+    total: p.bolsitas,
     desde: null,
     hasta: null,
-    restan: p.bolsitas,
     quedanHoy: 0,
   }));
-  const enCongelador = []; // del más viejo al más nuevo
-  const sobrantes = []; // bolsitas contadas a mano: se anotan a la preparación anterior
-  const stock = () => enCongelador.reduce((s, x) => s + x.restan, 0);
   const alInicio = new Map(); // bolsitas al empezar cada día, desde hoy en adelante
-  let siguiente = 0;
+  let stock = 0;
+  let siguiente = 0; // próxima preparación por entrar
   let quedanHoy = 0;
   let ultimoDia = null;
   let dia = lotes[0].fecha;
   for (let i = 0; i < 100000; i++) {
-    if (diasEntre(hoy, dia) >= 0) alInicio.set(dia, stock());
-    if (dia !== lotes[0].fecha) {
-      if (enCongelador.length) ultimoDia = dia;
-      let porComer = RACION.tomasDia;
-      while (porComer > 0 && enCongelador.length) {
-        const l = enCongelador[0];
-        const de = l.padre === undefined ? l : l.padre;
-        if (de) {
-          if (!de.desde) de.desde = dia;
-          de.hasta = dia;
-        }
-        const come = Math.min(porComer, l.restan);
-        l.restan -= come;
-        porComer -= come;
-        if (l.restan === 0) enCongelador.shift();
-      }
+    if (diasEntre(hoy, dia) >= 0) alInicio.set(dia, stock);
+    if (dia !== lotes[0].fecha && stock > 0) {
+      // Comidas del día, de la preparación vigente (la última ya hecha).
+      const vigente = lotes[siguiente - 1];
+      if (!vigente.desde) vigente.desde = dia;
+      vigente.hasta = dia;
+      ultimoDia = dia;
+      stock = Math.max(0, stock - RACION.tomasDia);
     }
-    const primero = siguiente;
-    while (siguiente < lotes.length && lotes[siguiente].fecha === dia) siguiente++;
-    if (siguiente > primero) {
-      const delDia = lotes.slice(primero, siguiente);
-      const conteo = delDia.find((l) => l.contadas);
-      if (conteo) {
-        // Lo contado reemplaza a lo estimado.
-        for (const l of enCongelador) l.restan = 0;
-        enCongelador.length = 0;
-        if (conteo.quedaban > 0) {
-          const s = { restan: conteo.quedaban, padre: primero > 0 ? lotes[primero - 1] : null };
-          sobrantes.push(s);
-          enCongelador.push(s);
-        }
-      }
-      for (const l of delDia) {
-        l.quedabanAntes = stock();
-        enCongelador.push(l);
-      }
+    while (siguiente < lotes.length && lotes[siguiente].fecha === dia) {
+      const l = lotes[siguiente++];
+      if (l.contadas) stock = l.quedaban; // lo contado reemplaza a lo estimado
+      l.quedabanAntes = stock;
+      stock += l.bolsitas;
+      l.total = stock;
     }
     if (dia === hoy) {
-      quedanHoy = stock();
-      for (const l of lotes) l.quedanHoy = l.restan;
-      for (const s of sobrantes) if (s.padre) s.padre.quedanHoy += s.restan;
+      quedanHoy = stock;
+      if (siguiente > 0) lotes[siguiente - 1].quedanHoy = stock;
     }
-    if (siguiente === lotes.length && !enCongelador.length && diasEntre(hoy, dia) >= 0) break;
+    if (siguiente === lotes.length && stock === 0 && diasEntre(hoy, dia) >= 0) break;
     dia = sumarDias(dia, 1);
   }
   return { lotes, quedanHoy, ultimoDia, alInicio };
@@ -275,21 +253,20 @@ export function estadoPreparaciones(registro, hoy) {
 }
 
 // Historial: cada preparación con su propio rango de fechas, en orden de fecha:
-//  - quedabanAntes: bolsitas que había de antes al prepararla (estimadas o, si
-//    `contadas`, las que se contaron a mano).
-//  - desde / hasta: primer y último día en que Apolo come de esa preparación
-//    (si todavía no se acaba, `hasta` es la proyección).
-//  - quedanHoy: bolsitas de esa preparación que quedan al cerrar `hoy`.
-//  - estado: "terminada", "en curso" o "en espera" (todavía se come de la anterior).
+//  - bolsitas: las nuevas; quedabanAntes: las que había de antes (estimadas o, si
+//    `contadas`, las que se contaron a mano); total: la suma de las dos.
+//  - desde / hasta: días que cubre ese total, desde el día siguiente a la preparación
+//    hasta que se acaba o llega la próxima (si sigue vigente, `hasta` es la proyección).
+//  - quedanHoy: bolsitas al cerrar `hoy`, en la preparación vigente.
+//  - estado: "en curso" (la vigente), "terminada" o "en espera" (fecha futura).
 export function historialPreparaciones(registro, hoy) {
   const sim = simular(registro, hoy);
   if (!sim) return [];
-  return sim.lotes.map(({ restan, quedaban, ...l }) => {
-    let estado = "en espera";
-    if (l.hasta && diasEntre(hoy, l.hasta) < 0) estado = "terminada";
-    else if (l.desde && diasEntre(l.desde, hoy) >= 0) estado = "en curso";
-    // Si la fecha es futura, la preparación todavía no existe.
-    if (diasEntre(hoy, l.fecha) > 0) l.quedanHoy = 0;
+  return sim.lotes.map(({ quedaban, ...l }, i, todos) => {
+    const proxima = todos[i + 1];
+    let estado = "terminada";
+    if (diasEntre(hoy, l.fecha) > 0) estado = "en espera";
+    else if ((!proxima || diasEntre(hoy, proxima.fecha) > 0) && l.hasta && diasEntre(hoy, l.hasta) >= 0) estado = "en curso";
     return { ...l, estado };
   });
 }

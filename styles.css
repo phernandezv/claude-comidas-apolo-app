@@ -240,7 +240,10 @@ input[type="date"]:focus { outline: 2px solid var(--accent); outline-offset: 1px
   white-space: nowrap;
 }
 .prep.en-curso .chip { color: var(--verdura); border-color: var(--verdura); }
-.prep .quitar { justify-self: end; font-size: 0.85rem; }
+.prep-acciones { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; }
+.prep-acciones .link { font-size: 0.85rem; }
+.prep-editar { border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 4px; }
+.prep-editar .actions { margin-top: 8px; }
 .log .quitar { margin-left: auto; font-size: 0.85rem; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .actions .btn { flex: 1 1 140px; }

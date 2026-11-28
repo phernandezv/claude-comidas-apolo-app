@@ -2,7 +2,7 @@ import {
   RACION, totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, planTandas, rendimiento,
   estadoPreparaciones, historialPreparaciones, mezclaAjustada, parTanda, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
-} from "./calc.js?v=2026-11-28b"; // misma versión que en index.html
+} from "./calc.js?v=2026-11-28c"; // misma versión que en index.html
 
 const $ = (sel) => document.querySelector(sel);
 const nf = (dec) => new Intl.NumberFormat("es-CR", { maximumFractionDigits: dec });
@@ -326,25 +326,65 @@ function pintarSeguimiento() {
     const li = document.createElement("li");
     li.className = `prep ${h.estado.replace(" ", "-")}`;
     const n = historial.length - k;
-    let rango = "Todavía no se empieza a comer.";
+    const original = registro[h.idx];
+    // Nuevas + las que quedaban = total con el que arranca esta preparación.
+    let cuenta = `<span class="in">${h.bolsitas} bolsitas</span>`;
+    if (h.contadas || h.quedabanAntes) {
+      cuenta = `${h.bolsitas} nuevas + ${h.quedabanAntes} que quedaban ` +
+        `<span class="muted">(${h.contadas ? "contadas" : "estimado"})</span> = <span class="in">${h.total} bolsitas</span>`;
+    }
+    let rango = "Todavía no empieza.";
     if (h.desde) {
       const dias = diasEntre(h.desde, h.hasta) + 1;
-      rango = `Se come del <strong>${fecha(h.desde, fechaMedia)}</strong> al <strong>${fecha(h.hasta, fechaMedia)}</strong> ` +
-        `<span class="muted">(${dias} ${plural(dias, "día", "días")}${h.estado === "terminada" ? "" : ", estimado"})</span>`;
+      rango = `Alcanzan del <strong>${fecha(h.desde, fechaMedia)}</strong> al <strong>${fecha(h.hasta, fechaMedia)}</strong> ` +
+        `<span class="muted">(${dias} ${plural(dias, "día", "días")}${h.estado === "en curso" ? ", estimado" : ""})</span>`;
+    } else if (h.estado !== "en espera") {
+      rango = "No había bolsitas.";
     }
-    const extras = [];
-    if (h.contadas) extras.push(`Al preparar quedaban ${h.quedabanAntes} de antes (contadas).`);
-    else if (h.quedabanAntes) extras.push(`Al preparar quedaban ${h.quedabanAntes} de la anterior (estimado).`);
-    if (h.estado !== "terminada" && diasEntre(h.fecha, hoy) >= 0) extras.push(`Quedan hoy: <strong>${h.quedanHoy}</strong>.`);
     li.innerHTML = `<div class="prep-cab">
         <strong>#${n} · ${fecha(h.fecha, fechaCorta)}</strong>
         <span class="chip">${h.estado}</span>
       </div>
-      <div><span class="in">${h.bolsitas} bolsitas</span> · ${rango}</div>
-      ${extras.length ? `<div class="muted">${extras.join(" ")}</div>` : ""}
-      <button class="link quitar" type="button">Borrar</button>`;
-    const original = registro.find((x) => x.fecha === h.fecha && x.bolsitas === h.bolsitas && (x.quedaban ?? null) === (h.contadas ? h.quedabanAntes : null)) ??
-      registro.find((x) => x.fecha === h.fecha && x.bolsitas === h.bolsitas);
+      <div>${cuenta}</div>
+      <div>${rango}</div>
+      ${h.estado === "en curso" ? `<div class="muted">Quedan hoy: <strong>${h.quedanHoy}</strong>.</div>` : ""}
+      <div class="prep-editar" hidden>
+        <label class="field">
+          <span>Bolsitas que quedaban de antes (contadas)</span>
+          <input type="text" inputmode="numeric" autocomplete="off" placeholder="Vacío = calcular solo">
+        </label>
+        <div class="actions">
+          <button class="btn primary guardar" type="button">Guardar</button>
+          <button class="btn cancelar" type="button">Cancelar</button>
+        </div>
+      </div>
+      <div class="prep-acciones">
+        <button class="link corregir" type="button">Corregir las que quedaban</button>
+        <button class="link quitar" type="button">Borrar</button>
+      </div>`;
+    const editar = li.querySelector(".prep-editar");
+    const campo = editar.querySelector("input");
+    li.querySelector(".corregir").addEventListener("click", () => {
+      campo.value = h.contadas ? h.quedabanAntes : "";
+      editar.hidden = false;
+      campo.focus();
+    });
+    editar.querySelector(".cancelar").addEventListener("click", () => { editar.hidden = true; });
+    editar.querySelector(".guardar").addEventListener("click", () => {
+      const texto = campo.value.trim();
+      const q = texto === "" ? null : leer(campo);
+      if (texto !== "" && q === null) {
+        campo.classList.add("error");
+        campo.focus();
+        return;
+      }
+      const corregida = { fecha: original.fecha, bolsitas: original.bolsitas };
+      if (q !== null) corregida.quedaban = Math.floor(q);
+      registro = registro.map((x) => (x === original ? corregida : x));
+      guardarRegistro();
+      pintarSeguimiento();
+      estimadoQuedaban();
+    });
     li.querySelector(".quitar").addEventListener("click", () => {
       if (confirm(`¿Borrar la preparación del ${fecha(h.fecha)} (${h.bolsitas} bolsitas)?`)) {
         registro = registro.filter((x) => x !== original);
