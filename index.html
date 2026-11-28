@@ -78,7 +78,7 @@
     <!-- Preparar con lo que hay: proporción exacta o ajustada, y tanda por tanda -->
     <section class="card" id="preparar">
       <h2>Preparar con lo que tengo</h2>
-      <p class="hint">Para el día de preparar, sobre todo si no tienen la carne y la verdura justas. Sigue los pasos.</p>
+      <p class="hint">Para el día de preparar: primero los datos de lo que tienen y después las tandas. Sigue los pasos.</p>
 
       <h3 class="paso-num"><span>1</span> ¿Cuánto tienen en total?</h3>
       <div class="row">
@@ -88,14 +88,14 @@
         </label>
         <label class="field grow">
           <span>Verdura en total</span>
-          <input id="prep-verdura" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 3,8">
+          <input id="prep-verdura" type="text" inputmode="decimal" autocomplete="off" placeholder="Vacío = la ideal">
         </label>
         <label class="field">
           <span>Unidad</span>
           <select id="prep-unidad"><option value="kg">kg</option><option value="g">g</option></select>
         </label>
       </div>
-      <p id="prep-vacio" class="hint">↑ Escribe la carne y la verdura que tienen para ver los pasos 2 y 3.</p>
+      <p id="prep-vacio" class="hint">↑ Escribe la carne que tienen (y la verdura, si ya la tienen) para ver los demás pasos. Si dejas la verdura vacía, calculo la ideal para esa carne.</p>
 
       <div id="prep-pasos" hidden>
         <h3 class="paso-num"><span>2</span> ¿Cómo lo mezclan?</h3>
@@ -108,8 +108,26 @@
         </div>
         <output id="prep-res" class="result" for="prep-carne prep-verdura"></output>
 
-        <h3 class="paso-num"><span>3</span> Tanda por tanda</h3>
-        <p class="hint">Escribe cuánto vas a echar en esta tanda y te digo cuánto va del otro ingrediente, con la proporción del paso 2.</p>
+        <h3 class="paso-num"><span>3</span> ¿De qué tamaño son las tandas?</h3>
+        <p class="hint">Lo que cabe en la taza o lo que quieres mezclar cada vez. Se recuerda para la próxima.</p>
+        <div class="row">
+          <label class="field grow">
+            <span>Cada tanda</span>
+            <input id="tan-cant" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 4">
+          </label>
+          <label class="field">
+            <span>Unidad</span>
+            <select id="tan-unidad"><option value="kg">kg</option><option value="g">g</option></select>
+          </label>
+          <label class="field">
+            <span>Medido en</span>
+            <select id="tan-base"><option value="carne">de carne</option><option value="mezcla">de mezcla total</option></select>
+          </label>
+        </div>
+        <output id="tan-res" class="result" for="tan-cant"></output>
+
+        <h3 class="paso-num"><span>4</span> Una tanda suelta</h3>
+        <p class="hint">Si en una tanda echas otra cantidad: escribe cuánto echaste y te digo cuánto va del otro ingrediente.</p>
         <div class="seg" role="radiogroup" aria-label="Ingrediente de la tanda">
           <label><input type="radio" name="pt-tipo" value="carne" checked> Echo carne</label>
           <label><input type="radio" name="pt-tipo" value="verdura"> Echo verdura</label>
@@ -117,7 +135,7 @@
         <div class="row">
           <label class="field grow">
             <span id="pt-label">Carne en esta tanda</span>
-            <input id="pt-cant" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 4">
+            <input id="pt-cant" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
           </label>
           <label class="field">
             <span>Unidad</span>
@@ -147,38 +165,6 @@
         </label>
       </div>
       <output id="conv-res" class="result" for="conv-cant"></output>
-    </section>
-
-    <!-- Mezclar por tandas (la taza no da para todo de una vez) -->
-    <section class="card" id="tandas">
-      <h2>Mezclar por tandas</h2>
-      <p class="hint">Si la taza no da para mezclar todo de una vez: pon cuánto cabe y cuánto vas a preparar en total.</p>
-      <div class="row">
-        <label class="field grow">
-          <span>Mezcla que cabe en la taza</span>
-          <input id="t-cap" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
-        </label>
-        <label class="field">
-          <span>Unidad</span>
-          <select id="t-cap-unidad"><option value="g">g</option><option value="kg">kg</option></select>
-        </label>
-      </div>
-      <output id="t-max" class="result" for="t-cap"></output>
-      <div class="seg" role="radiogroup" aria-label="Ingrediente del total a preparar">
-        <label><input type="radio" name="t-tipo" value="carne" checked> Total de carne</label>
-        <label><input type="radio" name="t-tipo" value="verdura"> Total de verdura</label>
-      </div>
-      <div class="row">
-        <label class="field grow">
-          <span id="t-label">Carne a preparar en total</span>
-          <input id="t-total" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
-        </label>
-        <label class="field">
-          <span>Unidad</span>
-          <select id="t-total-unidad"><option value="kg">kg</option><option value="g">g</option></select>
-        </label>
-      </div>
-      <output id="t-res" class="result" for="t-cap t-total"></output>
     </section>
 
     <!-- Planificar por días -->

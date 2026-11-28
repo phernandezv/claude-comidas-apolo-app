@@ -1,6 +1,6 @@
 import {
   RACION, totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
-  desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, porTandas, rendimiento,
+  desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, planTandas, rendimiento,
   estadoPreparaciones, historialPreparaciones, mezclaAjustada, parTanda, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
 } from "./calc.js";
 
@@ -79,43 +79,6 @@ function convertir() {
 ["#conv-cant", "#conv-unidad"].forEach((s) => $(s).addEventListener("input", convertir));
 document.querySelectorAll("input[name=conv-tipo]").forEach((el) => el.addEventListener("change", convertir));
 
-// ---- Mezclar por tandas ----
-// La capacidad de la taza no cambia: se recuerda en este navegador.
-const CLAVE_TAZA = "apolo.taza.v1";
-try {
-  const t = JSON.parse(localStorage.getItem(CLAVE_TAZA));
-  if (t) { $("#t-cap").value = t.cantidad; $("#t-cap-unidad").value = t.unidad; }
-} catch { /* sin almacenamiento */ }
-
-function tandas() {
-  const tipo = document.querySelector("input[name=t-tipo]:checked").value;
-  $("#t-label").textContent = tipo === "carne" ? "Carne a preparar en total" : "Verdura a preparar en total";
-  const cap = leer($("#t-cap"));
-  try { localStorage.setItem(CLAVE_TAZA, JSON.stringify({ cantidad: $("#t-cap").value, unidad: $("#t-cap-unidad").value })); } catch { /* idem */ }
-  if (!cap) { $("#t-max").innerHTML = ""; $("#t-res").innerHTML = ""; return; }
-  const capG = aGramos(cap, $("#t-cap-unidad").value);
-  let total = leer($("#t-total"));
-  total = total ? aGramos(total, $("#t-total-unidad").value) : 0;
-  const carneTotal = tipo === "carne" ? total : desdeVerdura(total).carne;
-  const r = porTandas(capG, carneTotal);
-  $("#t-max").innerHTML =
-    '<p class="hint">Como máximo por tanda:</p>' +
-    linea("Carne", peso(r.maxCarne), "carne") +
-    linea("Verdura", peso(r.maxVerdura), "verdura");
-  if (!r.tandas) { $("#t-res").innerHTML = ""; return; }
-  $("#t-res").innerHTML =
-    linea("Tandas", `${r.tandas} ${plural(r.tandas, "tanda", "tandas")} iguales`, "big") +
-    linea("Carne por tanda", peso(r.carneTanda), "big carne") +
-    linea("Verdura por tanda", peso(r.verduraTanda), "big verdura") +
-    linea("Mezcla por tanda", peso(r.mezclaTanda)) +
-    linea("Carne en total", peso(r.carneTotal)) +
-    linea("Verdura en total", peso(r.verduraTotal)) +
-    lineasRendimiento(rendimiento(r.total));
-}
-["#t-cap", "#t-cap-unidad", "#t-total", "#t-total-unidad"].forEach((s) => $(s).addEventListener("input", tandas));
-document.querySelectorAll("input[name=t-tipo]").forEach((el) => el.addEventListener("change", tandas));
-tandas();
-
 // ---- Preparar con lo que tengo ----
 function botonRegistrar(n) {
   if (!n) return "";
@@ -123,54 +86,68 @@ function botonRegistrar(n) {
     `Registrar ${n} ${plural(n, "bolsita", "bolsitas")} como preparación</button>`;
 }
 
-// Capacidad de la taza (de "Mezclar por tandas"), en gramos; 0 si no se ha puesto.
-function capacidadTaza() {
-  const cap = leer($("#t-cap"));
-  return cap ? aGramos(cap, $("#t-cap-unidad").value) : 0;
-}
+// Tamaño de las tandas: se recuerda en este navegador (la taza no cambia).
+const CLAVE_TANDA = "apolo.tanda.v1";
+try {
+  const t = JSON.parse(localStorage.getItem(CLAVE_TANDA));
+  const vieja = JSON.parse(localStorage.getItem("apolo.taza.v1")); // versión anterior: mezcla que cabe en la taza
+  if (t) {
+    $("#tan-cant").value = t.cantidad; $("#tan-unidad").value = t.unidad; $("#tan-base").value = t.base;
+  } else if (vieja?.cantidad) {
+    $("#tan-cant").value = vieja.cantidad; $("#tan-unidad").value = vieja.unidad; $("#tan-base").value = "mezcla";
+  }
+} catch { /* sin almacenamiento */ }
 
-// Gramos de carne por gramo de verdura que se usan en el paso 3 (null si no se puede preparar).
-let razonTanda = null;
+// Lo que se va a usar según el paso 2 (gramos); null mientras falten datos.
+let uso = null;
 
 function preparar() {
   const unidad = $("#prep-unidad").value;
-  const c = leer($("#prep-carne"));
-  const v = leer($("#prep-verdura"));
+  let c = leer($("#prep-carne"));
+  let v = leer($("#prep-verdura"));
   const out = $("#prep-res");
+  // Si uno de los dos está vacío, se calcula el ideal para el otro.
+  const verduraIdeal = c > 0 && $("#prep-verdura").value.trim() === "";
+  const carneIdeal = v > 0 && $("#prep-carne").value.trim() === "";
+  if (verduraIdeal) v = c / proporcion;
+  if (carneIdeal) c = v * proporcion;
   const listo = c !== null && v !== null && (c > 0 || v > 0);
   $("#prep-pasos").hidden = !listo;
   $("#prep-vacio").hidden = listo;
-  razonTanda = null;
-  if (!listo) { tandaPreparar(); return; }
+  uso = null;
+  if (!listo) { tandas(); tandaSuelta(); return; }
 
   const carne = aGramos(c, unidad);
   const verdura = aGramos(v, unidad);
   const r = conLoQueTengo(carne, verdura);
-  const cuadra = !r.limita;
+  // Menos de 1 g de diferencia se toma como proporción exacta.
+  const cuadra = !r.limita || (r.sobraCarne < 1 && r.sobraVerdura < 1);
   const sePuedeTodo = carne > 0 && verdura > 0;
   $("#prep-modo-wrap").hidden = cuadra || !sePuedeTodo;
   const modo = cuadra || !sePuedeTodo ? "exacta" : document.querySelector("input[name=prep-modo]:checked").value;
 
   let html = "";
+  if (verduraIdeal) html += linea("Verdura ideal para esa carne", peso(verdura), "big verdura");
+  if (carneIdeal) html += linea("Carne ideal para esa verdura", peso(carne), "big carne");
   if (modo === "exacta") {
     $("#prep-modo-hint").textContent = "Todas las bolsitas con 175 g de carne + 50 g de verdura; sobra algo.";
-    html += linea("Usar carne", peso(r.carneUsada), "carne") +
-      linea("Usar verdura", peso(r.verduraUsada), "verdura") +
-      lineasRendimiento(r);
-    if (cuadra) html += '<p class="ok">Proporción exacta, no sobra nada.</p>';
-    else if (r.limita === "carne") {
+    if (!verduraIdeal && !carneIdeal) {
+      html += linea("Usar carne", peso(r.carneUsada), "carne") + linea("Usar verdura", peso(r.verduraUsada), "verdura");
+    }
+    html += lineasRendimiento(r);
+    if (!cuadra && r.limita === "carne") {
       html += linea("Sobra verdura", peso(r.sobraVerdura), "warn") +
         linea("Para usar toda la verdura, compra", `${peso(r.faltaComprar)} de carne`);
-    } else {
+    } else if (!cuadra) {
       html += linea("Sobra carne", peso(r.sobraCarne), "warn") +
         linea("Para usar toda la carne, compra", `${peso(r.faltaComprar)} de verdura`);
     }
-    if (!sePuedeTodo && !r.bolsitas) html += `<p class="warn">Sin ${carne ? "verdura" : "carne"} no se puede preparar.</p>`;
+    if (!r.bolsitas) html += `<p class="warn">Sin ${carne ? "verdura" : "carne"} no se puede preparar.</p>`;
     html += botonRegistrar(r.bolsitas);
-    if (r.bolsitas) razonTanda = proporcion;
+    if (r.bolsitas) uso = { carne: r.carneUsada, verdura: r.verduraUsada };
   } else {
     $("#prep-modo-hint").textContent = "Se usa toda la carne y toda la verdura; cada bolsita lleva un poco más o menos de lo ideal.";
-    const a = mezclaAjustada(carne, verdura, capacidadTaza());
+    const a = mezclaAjustada(carne, verdura);
     const dif = a.difVerduraPct;
     html += linea("Usar carne", `${peso(carne)} <span class="muted">(toda)</span>`, "carne") +
       linea("Usar verdura", `${peso(verdura)} <span class="muted">(toda)</span>`, "verdura") +
@@ -178,39 +155,54 @@ function preparar() {
       linea("Cada bolsita lleva", `${num(a.carneBolsita, 0)} g carne + ${num(a.verduraBolsita, 0)} g verdura`) +
       linea("Ideal por bolsita", `${num(carneBolsita, 0)} g + ${num(verduraBolsita, 0)} g`) +
       linea("Verdura por bolsita", `${num(Math.abs(dif), 0)} % ${dif < 0 ? "menos" : "más"} que lo ideal`, Math.abs(dif) > 15 ? "warn" : "");
-    if (a.tandas) {
-      html += `<p class="hint">Con la taza de ${peso(capacidadTaza())}: ${a.tandas} tandas iguales de ` +
-        `${peso(a.carneTanda)} de carne + ${peso(a.verduraTanda)} de verdura.</p>`;
-    }
     html += botonRegistrar(a.bolsitas);
-    razonTanda = carne / verdura;
+    uso = { carne, verdura };
   }
   out.innerHTML = html;
-  tandaPreparar();
+  tandas();
+  tandaSuelta();
 }
 
-// Paso 3: en esta tanda echo X de un ingrediente → cuánto va del otro.
-function tandaPreparar() {
+// Paso 3: reparte lo que se va a usar en tandas del tamaño elegido.
+function tandas() {
+  const cant = leer($("#tan-cant"));
+  try {
+    localStorage.setItem(CLAVE_TANDA, JSON.stringify({ cantidad: $("#tan-cant").value, unidad: $("#tan-unidad").value, base: $("#tan-base").value }));
+  } catch { /* idem */ }
+  const out = $("#tan-res");
+  if (!uso || !cant) { out.innerHTML = ""; return; }
+  const t = planTandas(uso.carne, uso.verdura, aGramos(cant, $("#tan-unidad").value), $("#tan-base").value);
+  if (!t) { out.innerHTML = ""; return; }
+  const par = (x) => `<span class="carne-txt">${peso(x.carne)}</span> carne + <span class="verdura-txt">${peso(x.verdura)}</span> verdura`;
+  let html = linea("Tandas", `${t.total} ${plural(t.total, "tanda", "tandas")}`, "big");
+  if (t.llenas) {
+    html += linea(t.llenas === 1 ? "Tanda 1" : `Tandas 1 a ${t.llenas}, cada una`, par(t.llena));
+  }
+  if (t.ultima) html += linea(`Tanda ${t.total} (la última, más chica)`, par(t.ultima));
+  out.innerHTML = html;
+}
+
+// Paso 4: en esta tanda echo X de un ingrediente → cuánto va del otro.
+function tandaSuelta() {
   const tipo = document.querySelector("input[name=pt-tipo]:checked").value;
   $("#pt-label").textContent = tipo === "carne" ? "Carne en esta tanda" : "Verdura en esta tanda";
   const out = $("#pt-res");
   const cant = leer($("#pt-cant"));
-  if (!razonTanda || !cant) { out.innerHTML = ""; return; }
-  const t = parTanda(aGramos(cant, $("#pt-unidad").value), tipo, razonTanda);
+  if (!uso || !cant) { out.innerHTML = ""; return; }
+  const t = parTanda(aGramos(cant, $("#pt-unidad").value), tipo, uso.carne / uso.verdura);
   out.innerHTML =
     (tipo === "carne"
       ? linea("Echa de verdura", peso(t.verdura), "big verdura")
       : linea("Echa de carne", peso(t.carne), "big carne")) +
     linea("Mezcla de la tanda", peso(t.total)) +
     linea("Salen", `${num(t.total / gramosBolsita, 1)} bolsitas`);
-  const cap = capacidadTaza();
-  if (cap && t.total > cap) out.innerHTML += `<p class="warn">Es más de lo que cabe en la taza (${peso(cap)}).</p>`;
 }
 
-["#prep-carne", "#prep-verdura", "#prep-unidad", "#t-cap", "#t-cap-unidad"].forEach((s) => $(s).addEventListener("input", preparar));
+["#prep-carne", "#prep-verdura", "#prep-unidad"].forEach((s) => $(s).addEventListener("input", preparar));
 document.querySelectorAll("input[name=prep-modo]").forEach((el) => el.addEventListener("change", preparar));
-["#pt-cant", "#pt-unidad"].forEach((s) => $(s).addEventListener("input", tandaPreparar));
-document.querySelectorAll("input[name=pt-tipo]").forEach((el) => el.addEventListener("change", tandaPreparar));
+["#tan-cant", "#tan-unidad", "#tan-base"].forEach((s) => $(s).addEventListener("input", tandas));
+["#pt-cant", "#pt-unidad"].forEach((s) => $(s).addEventListener("input", tandaSuelta));
+document.querySelectorAll("input[name=pt-tipo]").forEach((el) => el.addEventListener("change", tandaSuelta));
 // Pasa las bolsitas de la opción elegida al formulario de "Registrar preparación".
 $("#prep-res").addEventListener("click", (ev) => {
   const b = ev.target.closest(".registrar");

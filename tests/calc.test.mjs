@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
-  desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, porTandas,
+  desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, planTandas,
   estadoPreparaciones, sumarDias, diasEntre, diaSemana, bolsitasPorPreparacion,
   historialPreparaciones, mezclaAjustada, parTanda,
 } from "../js/calc.js";
@@ -85,28 +85,8 @@ test("cuánto queda: usado de más", () => {
   assert.equal(r.bolsitas, 0);
 });
 
-test("por tandas: taza de 1,5 kg, 3,5 kg de carne → 3 tandas de 1,17 kg carne + 333 g verdura", () => {
-  const r = porTandas(1500, 3500);
-  cerca(r.maxCarne, 1500 * 350 / 450);
-  cerca(r.maxVerdura, 1500 * 100 / 450);
-  assert.equal(r.tandas, 3);
-  cerca(r.carneTanda, 3500 / 3);
-  cerca(r.verduraTanda, 1000 / 3);
-  cerca(r.mezclaTanda, 1500);
-});
 
-test("por tandas: si cabe todo es una sola tanda", () => {
-  const r = porTandas(2000, 700);
-  assert.equal(r.tandas, 1);
-  cerca(r.verduraTanda, 200);
-});
 
-test("por tandas: solo capacidad → máximos por tanda", () => {
-  const r = porTandas(900);
-  cerca(r.maxCarne, 700);
-  cerca(r.maxVerdura, 200);
-  assert.equal(r.tandas, undefined);
-});
 
 test("calendario: 102 bolsitas el sábado 10 oct 2026", () => {
   const reg = [{ fecha: "2026-10-10", bolsitas: 102 }];
@@ -180,7 +160,7 @@ test("historial: la nueva queda en espera mientras se come la anterior", () => {
 });
 
 test("mezcla ajustada: 16 kg de carne y 3,8 kg de verdura, usando todo", () => {
-  const r = mezclaAjustada(16000, 3800, 1500);
+  const r = mezclaAjustada(16000, 3800);
   assert.equal(r.bolsitas, 88); // 19,8 kg / 225 g
   cerca(r.restoGramos, 0);
   cerca(r.carneBolsita, 16000 / 88);
@@ -188,9 +168,6 @@ test("mezcla ajustada: 16 kg de carne y 3,8 kg de verdura, usando todo", () => {
   cerca(r.carneBolsita + r.verduraBolsita, 225);
   cerca(r.pctCarne, 16000 / 198);
   cerca(r.difVerduraPct, (3800 / 88 / 50 - 1) * 100); // ≈ −13,6 %
-  assert.equal(r.tandas, 14); // 19,8 kg en una taza de 1,5 kg
-  cerca(r.carneTanda * 14, 16000);
-  cerca(r.verduraTanda * 14, 3800);
 });
 
 test("mezcla ajustada: en proporción ideal no cambia nada", () => {
@@ -198,7 +175,6 @@ test("mezcla ajustada: en proporción ideal no cambia nada", () => {
   cerca(r.carneBolsita, 175);
   cerca(r.verduraBolsita, 50);
   cerca(r.difVerduraPct, 0);
-  assert.equal(r.tandas, undefined);
 });
 
 test("tanda: 4 kg de carne con la proporción ajustada de 16 kg / 3,8 kg → 950 g de verdura", () => {
@@ -207,4 +183,28 @@ test("tanda: 4 kg de carne con la proporción ajustada de 16 kg / 3,8 kg → 950
   cerca(parTanda(950, "verdura", 16000 / 3800).carne, 4000);
   // Con la proporción ideal serían 1,14 kg.
   cerca(parTanda(4000, "carne").verdura, 4000 / 3.5);
+});
+
+test("plan de tandas: 16 kg carne / 3,8 kg verdura en tandas de 4 kg de carne", () => {
+  const t = planTandas(16000, 3800, 4000, "carne");
+  assert.equal(t.llenas, 4);
+  assert.equal(t.ultima, null);
+  cerca(t.llena.carne, 4000);
+  cerca(t.llena.verdura, 950);
+});
+
+test("plan de tandas: lo que no llena va en una última tanda más chica", () => {
+  const t = planTandas(17000, 3800 * 17 / 16, 4000, "carne");
+  assert.equal(t.llenas, 4);
+  assert.equal(t.total, 5);
+  cerca(t.ultima.carne, 1000);
+  cerca(t.ultima.verdura, 237.5);
+});
+
+test("plan de tandas: medidas en mezcla total (taza de 1,5 kg, proporción ideal)", () => {
+  const t = planTandas(3500, 1000, 1500, "mezcla");
+  assert.equal(t.llenas, 3);
+  assert.equal(t.ultima, null);
+  cerca(t.llena.mezcla, 1500);
+  cerca(t.llena.carne, 3500 / 3);
 });

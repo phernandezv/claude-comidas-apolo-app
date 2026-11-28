@@ -69,8 +69,7 @@ export function conLoQueTengo(carne, verdura) {
 // Usar TODA la carne y TODA la verdura aunque no estén en la proporción ideal: la mezcla
 // queda pareja (misma proporción en todas las bolsitas), lo más cercana posible a la ideal.
 // Las bolsitas siguen siendo de `gramosBolsita`; lo que cambia es cuánto lleva cada una.
-// Con `capacidad` (lo que cabe en la taza) reparte además la mezcla en tandas iguales.
-export function mezclaAjustada(carne, verdura, capacidad = 0) {
+export function mezclaAjustada(carne, verdura) {
   const total = carne + verdura;
   const fraccionCarne = total ? carne / total : 0;
   const idealCarne = RACION.carneDia / totalDia;
@@ -86,11 +85,6 @@ export function mezclaAjustada(carne, verdura, capacidad = 0) {
     // Diferencia de verdura por bolsita contra la ideal, en % (negativo = menos verdura).
     difVerduraPct: ((1 - fraccionCarne) / (1 - idealCarne) - 1) * 100,
   };
-  if (capacidad > 0 && total > 0) {
-    r.tandas = Math.max(1, Math.ceil(total / capacidad - 1e-9));
-    r.carneTanda = carne / r.tandas;
-    r.verduraTanda = verdura / r.tandas;
-  }
   return r;
 }
 
@@ -132,27 +126,22 @@ export function cuantoQueda(preparado, usado) {
   return { usadoDeMas: usado > preparado, ...rendimiento(queda) };
 }
 
-// La taza de mezclar tiene capacidad para `capacidad` gramos de mezcla.
-// Devuelve lo máximo de carne y verdura por tanda y, si se indica `carneTotal`,
-// cuántas tandas iguales hacen falta y cuánto echar de cada ingrediente en cada una.
-export function porTandas(capacidad, carneTotal = 0) {
-  const r = {
-    maxCarne: (capacidad * RACION.carneDia) / totalDia,
-    maxVerdura: (capacidad * RACION.verduraDia) / totalDia,
-  };
-  if (!carneTotal) return r;
-  const verduraTotal = carneTotal / proporcion;
-  const total = carneTotal + verduraTotal;
-  const tandas = Math.max(1, Math.ceil(total / capacidad - 1e-9));
+// Reparte `carne` y `verdura` (las que se van a usar, en su proporción) en tandas de
+// `tamano` gramos, medidas en carne (`base` = "carne") o en mezcla total ("mezcla").
+// Primero las tandas llenas y, si sobra, una última más chica. Todas con la misma
+// proporción, así cada bolsita sale igual.
+export function planTandas(carne, verdura, tamano, base = "carne") {
+  if (!(carne > 0) || !(tamano > 0)) return null;
+  const verduraPorCarne = verdura / carne;
+  const carneTanda = base === "carne" ? tamano : tamano / (1 + verduraPorCarne);
+  const llenas = Math.floor(carne / carneTanda + 1e-9);
+  const restoCarne = carne - llenas * carneTanda;
+  const tanda = (c) => ({ carne: c, verdura: c * verduraPorCarne, mezcla: c * (1 + verduraPorCarne) });
   return {
-    ...r,
-    carneTotal,
-    verduraTotal,
-    total,
-    tandas,
-    carneTanda: carneTotal / tandas,
-    verduraTanda: verduraTotal / tandas,
-    mezclaTanda: total / tandas,
+    llenas,
+    llena: llenas ? tanda(carneTanda) : null,
+    ultima: restoCarne > 1 ? tanda(restoCarne) : null, // menos de 1 g no cuenta como tanda
+    total: llenas + (restoCarne > 1 ? 1 : 0),
   };
 }
 

@@ -168,6 +168,8 @@ button, select, .seg label { touch-action: manipulation; }
 }
 #preparar .seg { margin-top: 0; }
 .result > .registrar { margin-top: 10px; }
+.line .carne-txt { color: var(--carne); }
+.line .verdura-txt { color: var(--verdura); }
 .link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
 
 .inv { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
