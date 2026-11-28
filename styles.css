@@ -155,9 +155,19 @@ button, select, .seg label { touch-action: manipulation; }
 }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.opcion { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
-.opcion h3 { margin: 0 0 6px; font-size: 1rem; }
-.opcion .registrar, .result > .registrar { margin-top: 10px; }
+.paso-num { display: flex; align-items: center; gap: 8px; }
+.paso-num span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.85rem;
+}
+#preparar .seg { margin-top: 0; }
+.result > .registrar { margin-top: 10px; }
 .link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
 
 .inv { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

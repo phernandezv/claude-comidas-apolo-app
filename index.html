@@ -75,10 +75,63 @@
         se suma a la siguiente. El registro se guarda en este navegador y dispositivo.</p>
     </section>
 
+    <!-- Preparar con lo que hay: proporción exacta o ajustada, y tanda por tanda -->
+    <section class="card" id="preparar">
+      <h2>Preparar con lo que tengo</h2>
+      <p class="hint">Para el día de preparar, sobre todo si no tienen la carne y la verdura justas. Sigue los pasos.</p>
+
+      <h3 class="paso-num"><span>1</span> ¿Cuánto tienen en total?</h3>
+      <div class="row">
+        <label class="field grow">
+          <span>Carne en total</span>
+          <input id="prep-carne" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 16">
+        </label>
+        <label class="field grow">
+          <span>Verdura en total</span>
+          <input id="prep-verdura" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 3,8">
+        </label>
+        <label class="field">
+          <span>Unidad</span>
+          <select id="prep-unidad"><option value="kg">kg</option><option value="g">g</option></select>
+        </label>
+      </div>
+      <p id="prep-vacio" class="hint">↑ Escribe la carne y la verdura que tienen para ver los pasos 2 y 3.</p>
+
+      <div id="prep-pasos" hidden>
+        <h3 class="paso-num"><span>2</span> ¿Cómo lo mezclan?</h3>
+        <div id="prep-modo-wrap">
+          <div class="seg" role="radiogroup" aria-label="Cómo mezclar">
+            <label><input type="radio" name="prep-modo" value="todo" checked> Usar todo</label>
+            <label><input type="radio" name="prep-modo" value="exacta"> Proporción exacta</label>
+          </div>
+          <p id="prep-modo-hint" class="hint small"></p>
+        </div>
+        <output id="prep-res" class="result" for="prep-carne prep-verdura"></output>
+
+        <h3 class="paso-num"><span>3</span> Tanda por tanda</h3>
+        <p class="hint">Escribe cuánto vas a echar en esta tanda y te digo cuánto va del otro ingrediente, con la proporción del paso 2.</p>
+        <div class="seg" role="radiogroup" aria-label="Ingrediente de la tanda">
+          <label><input type="radio" name="pt-tipo" value="carne" checked> Echo carne</label>
+          <label><input type="radio" name="pt-tipo" value="verdura"> Echo verdura</label>
+        </div>
+        <div class="row">
+          <label class="field grow">
+            <span id="pt-label">Carne en esta tanda</span>
+            <input id="pt-cant" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 4">
+          </label>
+          <label class="field">
+            <span>Unidad</span>
+            <select id="pt-unidad"><option value="kg">kg</option><option value="g">g</option></select>
+          </label>
+        </div>
+        <output id="pt-res" class="result" for="pt-cant"></output>
+      </div>
+    </section>
+
     <!-- Convertidor -->
     <section class="card" id="convertidor">
       <h2>Convertidor carne ⇄ verdura</h2>
-      <p class="hint">Escribe cuánto tienes (o cuánto vas a echar en la taza) de un ingrediente y te digo cuánto necesitas del otro.</p>
+      <p class="hint">Con la proporción ideal (175 g carne + 50 g verdura por bolsita). Si no tienen la verdura o la carne justa, usa <a href="#preparar">Preparar con lo que tengo</a>.</p>
       <div class="seg" role="radiogroup" aria-label="Ingrediente que tengo">
         <label><input type="radio" name="conv-tipo" value="carne" checked> Tengo carne</label>
         <label><input type="radio" name="conv-tipo" value="verdura"> Tengo verdura</label>
@@ -126,27 +179,6 @@
         </label>
       </div>
       <output id="t-res" class="result" for="t-cap t-total"></output>
-    </section>
-
-    <!-- Preparación con lo que hay -->
-    <section class="card" id="preparar">
-      <h2>¿Cuánto preparo con lo que tengo?</h2>
-      <p class="hint">Si te sobró o te faltó carne o verdura, pon lo que tienes de ambos. Si no cuadran, te doy dos opciones: respetar la proporción (sobra algo) o usar todo con la proporción ajustada.</p>
-      <div class="row">
-        <label class="field grow">
-          <span>Carne</span>
-          <input id="prep-carne" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
-        </label>
-        <label class="field grow">
-          <span>Verdura</span>
-          <input id="prep-verdura" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
-        </label>
-        <label class="field">
-          <span>Unidad</span>
-          <select id="prep-unidad"><option value="kg">kg</option><option value="g">g</option></select>
-        </label>
-      </div>
-      <output id="prep-res" class="result" for="prep-carne prep-verdura"></output>
     </section>
 
     <!-- Planificar por días -->

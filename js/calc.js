@@ -94,6 +94,14 @@ export function mezclaAjustada(carne, verdura, capacidad = 0) {
   return r;
 }
 
+// Una tanda: echo `cantidad` gramos de `tipo` ("carne" o "verdura"); cuánto va del otro
+// para mantener `razon` = gramos de carne por gramo de verdura (la ideal o la ajustada).
+export function parTanda(cantidad, tipo, razon = proporcion) {
+  const carne = tipo === "carne" ? cantidad : cantidad * razon;
+  const verdura = tipo === "carne" ? cantidad / razon : cantidad;
+  return { carne, verdura, total: carne + verdura };
+}
+
 // Cuánto se necesita para `dias` días de comida.
 export function paraDias(dias) {
   return {

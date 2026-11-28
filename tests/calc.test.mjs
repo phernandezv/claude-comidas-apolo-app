@@ -5,7 +5,7 @@ import {
   totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, porTandas,
   estadoPreparaciones, sumarDias, diasEntre, diaSemana, bolsitasPorPreparacion,
-  historialPreparaciones, mezclaAjustada,
+  historialPreparaciones, mezclaAjustada, parTanda,
 } from "../js/calc.js";
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
@@ -199,4 +199,12 @@ test("mezcla ajustada: en proporción ideal no cambia nada", () => {
   cerca(r.verduraBolsita, 50);
   cerca(r.difVerduraPct, 0);
   assert.equal(r.tandas, undefined);
+});
+
+test("tanda: 4 kg de carne con la proporción ajustada de 16 kg / 3,8 kg → 950 g de verdura", () => {
+  const r = parTanda(4000, "carne", 16000 / 3800);
+  cerca(r.verdura, 950);
+  cerca(parTanda(950, "verdura", 16000 / 3800).carne, 4000);
+  // Con la proporción ideal serían 1,14 kg.
+  cerca(parTanda(4000, "carne").verdura, 4000 / 3.5);
 });
