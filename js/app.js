@@ -1,7 +1,7 @@
 import {
   RACION, totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, porTandas, rendimiento,
-  estadoPreparaciones, historialPreparaciones, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
+  estadoPreparaciones, historialPreparaciones, mezclaAjustada, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
 } from "./calc.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -117,41 +117,80 @@ document.querySelectorAll("input[name=t-tipo]").forEach((el) => el.addEventListe
 tandas();
 
 // ---- Preparar con lo que tengo ----
-let bolsitasPreparables = 0;
+function botonRegistrar(n) {
+  if (!n) return "";
+  return `<button class="btn primary full registrar" type="button" data-bolsitas="${n}">` +
+    `Registrar ${n} ${plural(n, "bolsita", "bolsitas")} como preparación</button>`;
+}
+
+// Capacidad de la taza (de "Mezclar por tandas"), en gramos; 0 si no se ha puesto.
+function capacidadTaza() {
+  const cap = leer($("#t-cap"));
+  return cap ? aGramos(cap, $("#t-cap-unidad").value) : 0;
+}
+
 function preparar() {
   const unidad = $("#prep-unidad").value;
   const c = leer($("#prep-carne"));
   const v = leer($("#prep-verdura"));
   const out = $("#prep-res");
-  const btn = $("#prep-agregar");
   if (c === null || v === null || (c === 0 && v === 0)) {
     out.innerHTML = c || v ? '<p class="hint">Pon la cantidad de ambos ingredientes (0 si no hay).</p>' : "";
-    btn.hidden = true;
     return;
   }
-  const r = conLoQueTengo(aGramos(c, unidad), aGramos(v, unidad));
-  let html =
+  const carne = aGramos(c, unidad);
+  const verdura = aGramos(v, unidad);
+  const r = conLoQueTengo(carne, verdura);
+  if (!r.limita) {
+    out.innerHTML =
+      linea("Usar carne", peso(r.carneUsada), "carne") +
+      linea("Usar verdura", peso(r.verduraUsada), "verdura") +
+      lineasRendimiento(r) +
+      '<p class="ok">Proporción exacta, no sobra nada.</p>' + botonRegistrar(r.bolsitas);
+    return;
+  }
+
+  // Opción 1: proporción exacta, sobra del ingrediente que no limita.
+  let op1 =
     linea("Usar carne", peso(r.carneUsada), "carne") +
     linea("Usar verdura", peso(r.verduraUsada), "verdura") +
     lineasRendimiento(r);
-  if (r.limita === "carne") {
-    html += linea("Sobra verdura", peso(r.sobraVerdura), "warn") +
-      linea("Para usar toda la verdura, compra", `${peso(r.faltaComprar)} de carne`);
-  } else if (r.limita === "verdura") {
-    html += linea("Sobra carne", peso(r.sobraCarne), "warn") +
+  op1 += r.limita === "carne"
+    ? linea("Sobra verdura", peso(r.sobraVerdura), "warn") +
+      linea("Para usar toda la verdura, compra", `${peso(r.faltaComprar)} de carne`)
+    : linea("Sobra carne", peso(r.sobraCarne), "warn") +
       linea("Para usar toda la carne, compra", `${peso(r.faltaComprar)} de verdura`);
+
+  // Opción 2: usar todo, con la proporción ajustada lo más cerca posible de la ideal.
+  const a = mezclaAjustada(carne, verdura, capacidadTaza());
+  const dif = a.difVerduraPct;
+  let op2 =
+    linea("Usar carne", `${peso(carne)} <span class="muted">(toda)</span>`, "carne") +
+    linea("Usar verdura", `${peso(verdura)} <span class="muted">(toda)</span>`, "verdura") +
+    lineasRendimiento(a) +
+    linea("Cada bolsita lleva", `${num(a.carneBolsita, 0)} g carne + ${num(a.verduraBolsita, 0)} g verdura`) +
+    linea("Ideal por bolsita", `${num(carneBolsita, 0)} g + ${num(verduraBolsita, 0)} g`) +
+    linea("Proporción", `${num(a.pctCarne, 0)} % / ${num(a.pctVerdura, 0)} % <span class="muted">(ideal ${num(RACION.carneDia / totalDia * 100, 0)} / ${num(RACION.verduraDia / totalDia * 100, 0)})</span>`) +
+    linea("Verdura por bolsita", `${num(Math.abs(dif), 0)} % ${dif < 0 ? "menos" : "más"} que lo ideal`, Math.abs(dif) > 15 ? "warn" : "");
+  if (a.tandas) {
+    op2 += '<p class="hint">Por tanda en la taza, para que todas salgan iguales:</p>' +
+      linea("Tandas", `${a.tandas} ${plural(a.tandas, "tanda", "tandas")} iguales`) +
+      linea("Carne por tanda", peso(a.carneTanda), "big carne") +
+      linea("Verdura por tanda", peso(a.verduraTanda), "big verdura");
   } else {
-    html += '<p class="ok">Proporción exacta, no sobra nada.</p>';
+    op2 += '<p class="hint small">Pon lo que cabe en la taza en "Mezclar por tandas" y aquí te digo cuánto echar por tanda.</p>';
   }
-  out.innerHTML = html;
-  bolsitasPreparables = r.bolsitas;
-  btn.hidden = r.bolsitas === 0;
-  btn.textContent = `Registrar ${r.bolsitas} ${plural(r.bolsitas, "bolsita", "bolsitas")} como preparación`;
+
+  out.innerHTML =
+    `<div class="opcion"><h3>Opción 1 · Proporción exacta</h3>${op1}${botonRegistrar(r.bolsitas)}</div>` +
+    `<div class="opcion"><h3>Opción 2 · Usar todo (proporción ajustada)</h3>${op2}${botonRegistrar(a.bolsitas)}</div>`;
 }
-["#prep-carne", "#prep-verdura", "#prep-unidad"].forEach((s) => $(s).addEventListener("input", preparar));
-// Pasa las bolsitas al formulario de "Registrar preparación".
-$("#prep-agregar").addEventListener("click", () => {
-  $("#seg-bolsitas").value = bolsitasPreparables;
+["#prep-carne", "#prep-verdura", "#prep-unidad", "#t-cap", "#t-cap-unidad"].forEach((s) => $(s).addEventListener("input", preparar));
+// Pasa las bolsitas de la opción elegida al formulario de "Registrar preparación".
+$("#prep-res").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".registrar");
+  if (!b) return;
+  $("#seg-bolsitas").value = b.dataset.bolsitas;
   $("#seg-fecha").value = hoyIso();
   $("#seguimiento").scrollIntoView({ behavior: "smooth" });
 });

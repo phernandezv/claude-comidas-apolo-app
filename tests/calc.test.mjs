@@ -5,7 +5,7 @@ import {
   totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, porTandas,
   estadoPreparaciones, sumarDias, diasEntre, diaSemana, bolsitasPorPreparacion,
-  historialPreparaciones,
+  historialPreparaciones, mezclaAjustada,
 } from "../js/calc.js";
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
@@ -177,4 +177,26 @@ test("historial: la nueva queda en espera mientras se come la anterior", () => {
   assert.equal(h[1].estado, "en espera");
   assert.equal(h[0].quedanHoy, 2);
   assert.equal(h[1].quedanHoy, 90);
+});
+
+test("mezcla ajustada: 16 kg de carne y 3,8 kg de verdura, usando todo", () => {
+  const r = mezclaAjustada(16000, 3800, 1500);
+  assert.equal(r.bolsitas, 88); // 19,8 kg / 225 g
+  cerca(r.restoGramos, 0);
+  cerca(r.carneBolsita, 16000 / 88);
+  cerca(r.verduraBolsita, 3800 / 88);
+  cerca(r.carneBolsita + r.verduraBolsita, 225);
+  cerca(r.pctCarne, 16000 / 198);
+  cerca(r.difVerduraPct, (3800 / 88 / 50 - 1) * 100); // ≈ −13,6 %
+  assert.equal(r.tandas, 14); // 19,8 kg en una taza de 1,5 kg
+  cerca(r.carneTanda * 14, 16000);
+  cerca(r.verduraTanda * 14, 3800);
+});
+
+test("mezcla ajustada: en proporción ideal no cambia nada", () => {
+  const r = mezclaAjustada(3500, 1000);
+  cerca(r.carneBolsita, 175);
+  cerca(r.verduraBolsita, 50);
+  cerca(r.difVerduraPct, 0);
+  assert.equal(r.tandas, undefined);
 });

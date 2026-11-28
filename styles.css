@@ -154,8 +154,10 @@ button, select, .seg label { touch-action: manipulation; }
   min-height: 44px;
 }
 .btn:hover { border-color: var(--accent); }
-.btn.primary, #prep-agregar { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-#prep-agregar { margin-top: 12px; width: 100%; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.opcion { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.opcion h3 { margin: 0 0 6px; font-size: 1rem; }
+.opcion .registrar, .result > .registrar { margin-top: 10px; }
 .link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
 
 .inv { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

@@ -66,6 +66,34 @@ export function conLoQueTengo(carne, verdura) {
   };
 }
 
+// Usar TODA la carne y TODA la verdura aunque no estén en la proporción ideal: la mezcla
+// queda pareja (misma proporción en todas las bolsitas), lo más cercana posible a la ideal.
+// Las bolsitas siguen siendo de `gramosBolsita`; lo que cambia es cuánto lleva cada una.
+// Con `capacidad` (lo que cabe en la taza) reparte además la mezcla en tandas iguales.
+export function mezclaAjustada(carne, verdura, capacidad = 0) {
+  const total = carne + verdura;
+  const fraccionCarne = total ? carne / total : 0;
+  const idealCarne = RACION.carneDia / totalDia;
+  const r = {
+    ...rendimiento(total),
+    carne,
+    verdura,
+    carneBolsita: gramosBolsita * fraccionCarne,
+    verduraBolsita: gramosBolsita * (1 - fraccionCarne),
+    pctCarne: fraccionCarne * 100,
+    pctVerdura: (1 - fraccionCarne) * 100,
+    proporcion: verdura ? carne / verdura : Infinity,
+    // Diferencia de verdura por bolsita contra la ideal, en % (negativo = menos verdura).
+    difVerduraPct: ((1 - fraccionCarne) / (1 - idealCarne) - 1) * 100,
+  };
+  if (capacidad > 0 && total > 0) {
+    r.tandas = Math.max(1, Math.ceil(total / capacidad - 1e-9));
+    r.carneTanda = carne / r.tandas;
+    r.verduraTanda = verdura / r.tandas;
+  }
+  return r;
+}
+
 // Cuánto se necesita para `dias` días de comida.
 export function paraDias(dias) {
   return {
