@@ -53,7 +53,7 @@
 
       <div class="form-box">
         <h3>Registrar una preparación nueva</h3>
-        <p class="hint small">Escribe aquí la fecha y cuántas bolsitas salieron, y luego toca <strong>Registrar preparación</strong>.</p>
+        <p class="hint small">Escribe la fecha y cuántas bolsitas salieron. Si contaron las que quedaban de antes, ponlas también. Luego toca <strong>Registrar preparación</strong>.</p>
         <div class="row">
           <label class="field grow">
             <span>Fecha</span>
@@ -64,6 +64,13 @@
             <input id="seg-bolsitas" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej.: 90">
           </label>
         </div>
+        <div class="row">
+          <label class="field grow">
+            <span>Bolsitas que quedaban de antes (contadas)</span>
+            <input id="seg-quedaban" type="text" inputmode="numeric" autocomplete="off" placeholder="Vacío = calcular solo">
+          </label>
+        </div>
+        <p id="seg-estimado" class="hint small"></p>
         <p id="seg-msg" class="msg" role="status" hidden></p>
         <button id="seg-registrar" class="btn primary full" type="button">Registrar preparación</button>
       </div>
@@ -72,7 +79,7 @@
       <p class="hint small">Cada preparación queda guardada con sus fechas; registrar una nueva no borra las anteriores.</p>
       <ul id="seg-registro" class="historial"></ul>
       <p class="hint small">Cuenta 2 bolsitas por día desde el día siguiente a cada preparación; lo que sobra
-        se suma a la siguiente. El registro se guarda en este navegador y dispositivo.</p>
+        se suma a la siguiente (o, si se contaron, las que quedaban de verdad). El registro se guarda en este navegador y dispositivo.</p>
     </section>
 
     <!-- Preparar con lo que hay: proporción exacta o ajustada, y tanda por tanda -->

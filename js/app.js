@@ -209,6 +209,7 @@ $("#prep-res").addEventListener("click", (ev) => {
   if (!b) return;
   $("#seg-bolsitas").value = b.dataset.bolsitas;
   $("#seg-fecha").value = hoyIso();
+  estimadoQuedaban();
   $("#seguimiento").scrollIntoView({ behavior: "smooth" });
 });
 
@@ -332,7 +333,8 @@ function pintarSeguimiento() {
         `<span class="muted">(${dias} ${plural(dias, "día", "días")}${h.estado === "terminada" ? "" : ", estimado"})</span>`;
     }
     const extras = [];
-    if (h.quedabanAntes) extras.push(`Al preparar quedaban ${h.quedabanAntes} de la anterior.`);
+    if (h.contadas) extras.push(`Al preparar quedaban ${h.quedabanAntes} de antes (contadas).`);
+    else if (h.quedabanAntes) extras.push(`Al preparar quedaban ${h.quedabanAntes} de la anterior (estimado).`);
     if (h.estado !== "terminada" && diasEntre(h.fecha, hoy) >= 0) extras.push(`Quedan hoy: <strong>${h.quedanHoy}</strong>.`);
     li.innerHTML = `<div class="prep-cab">
         <strong>#${n} · ${fecha(h.fecha, fechaCorta)}</strong>
@@ -341,12 +343,14 @@ function pintarSeguimiento() {
       <div><span class="in">${h.bolsitas} bolsitas</span> · ${rango}</div>
       ${extras.length ? `<div class="muted">${extras.join(" ")}</div>` : ""}
       <button class="link quitar" type="button">Borrar</button>`;
-    const original = registro.find((x) => x.fecha === h.fecha && x.bolsitas === h.bolsitas);
+    const original = registro.find((x) => x.fecha === h.fecha && x.bolsitas === h.bolsitas && (x.quedaban ?? null) === (h.contadas ? h.quedabanAntes : null)) ??
+      registro.find((x) => x.fecha === h.fecha && x.bolsitas === h.bolsitas);
     li.querySelector(".quitar").addEventListener("click", () => {
       if (confirm(`¿Borrar la preparación del ${fecha(h.fecha)} (${h.bolsitas} bolsitas)?`)) {
         registro = registro.filter((x) => x !== original);
         guardarRegistro();
         pintarSeguimiento();
+        estimadoQuedaban();
       }
     });
     ul.append(li);
@@ -366,17 +370,40 @@ function mensaje(texto, tipo, campo) {
     campo.focus();
   }
 }
-["#seg-fecha", "#seg-bolsitas"].forEach((s) => $(s).addEventListener("input", () => mensaje("")));
+
+// Cuántas quedarían de antes en la fecha elegida, según el cálculo (sin la preparación nueva).
+function estimadoQuedaban() {
+  const f = $("#seg-fecha").value;
+  // Solo las preparaciones anteriores a esa fecha: lo que había antes de preparar.
+  const e = f && estadoPreparaciones(registro.filter((x) => diasEntre(x.fecha, f) > 0), f);
+  $("#seg-estimado").textContent = e
+    ? `Según el cálculo, ese día quedarían ${e.quedanHoy} ${plural(e.quedanHoy, "bolsita", "bolsitas")} de antes. ` +
+      "Si contaron otra cantidad, escríbela arriba; si coinciden, déjalo vacío."
+    : "";
+}
+["#seg-fecha", "#seg-bolsitas", "#seg-quedaban"].forEach((s) => $(s).addEventListener("input", () => mensaje("")));
+["input", "change"].forEach((ev) => $("#seg-fecha").addEventListener(ev, estimadoQuedaban));
 
 $("#seg-registrar").addEventListener("click", () => {
   const f = $("#seg-fecha").value;
   const n = Math.floor(leer($("#seg-bolsitas")) ?? 0);
+  const textoQuedaban = $("#seg-quedaban").value.trim();
+  const q = textoQuedaban === "" ? null : leer($("#seg-quedaban"));
   if (!f) return mensaje("Elige la fecha de la preparación.", "warn", $("#seg-fecha"));
   if (n <= 0) return mensaje("Escribe cuántas bolsitas salieron (por ejemplo 90).", "warn", $("#seg-bolsitas"));
-  registro = [...registro, { fecha: f, bolsitas: n }];
+  if (textoQuedaban !== "" && q === null) {
+    return mensaje("Las que quedaban tienen que ser un número (0 si no quedaba ninguna), o déjalo vacío.", "warn", $("#seg-quedaban"));
+  }
+  const nueva = { fecha: f, bolsitas: n };
+  if (q !== null) nueva.quedaban = Math.floor(q);
+  registro = [...registro, nueva];
   guardarRegistro();
   $("#seg-bolsitas").value = "";
+  $("#seg-quedaban").value = "";
   pintarSeguimiento();
-  mensaje(`✓ Registrada: ${fecha(f)}, ${n} ${plural(n, "bolsita", "bolsitas")}.`, "ok");
+  estimadoQuedaban();
+  mensaje(`✓ Registrada: ${fecha(f)}, ${n} ${plural(n, "bolsita", "bolsitas")}` +
+    (q !== null ? ` + ${nueva.quedaban} que quedaban (contadas).` : "."), "ok");
 });
 pintarSeguimiento();
+estimadoQuedaban();

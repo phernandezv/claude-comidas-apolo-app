@@ -208,3 +208,36 @@ test("plan de tandas: medidas en mezcla total (taza de 1,5 kg, proporción ideal
   cerca(t.llena.mezcla, 1500);
   cerca(t.llena.carne, 3500 / 3);
 });
+
+test("conteo manual: quedaban más de lo estimado", () => {
+  // Estimado al 28 nov: 4. Contaron 10 (hubo bolsitas de más / días que comió otra cosa).
+  const reg = [{ fecha: "2026-10-10", bolsitas: 102 }, { fecha: "2026-11-28", bolsitas: 88, quedaban: 10 }];
+  const e = estadoPreparaciones(reg, "2026-11-28");
+  assert.equal(e.quedanHoy, 98);
+  assert.equal(e.ultimoDia, sumarDias("2026-11-28", 49)); // 98 bolsitas = 49 días desde el 29 nov
+  const h = historialPreparaciones(reg, "2026-11-28");
+  assert.equal(h[1].quedabanAntes, 10);
+  assert.equal(h[1].contadas, true);
+  assert.equal(h[0].quedanHoy, 10); // las sobrantes se anotan a la preparación anterior
+  // La anterior se termina cuando se acaban esas 10 (29 nov … 3 dic); la nueva arranca el 4 dic.
+  const h2 = historialPreparaciones(reg, "2026-12-10");
+  assert.equal(h2[0].hasta, "2026-12-03");
+  assert.equal(h2[0].estado, "terminada");
+  assert.equal(h2[1].desde, "2026-12-04");
+});
+
+test("conteo manual: quedaban menos, o ninguna", () => {
+  const reg = [{ fecha: "2026-10-10", bolsitas: 102 }, { fecha: "2026-11-28", bolsitas: 90, quedaban: 0 }];
+  const e = estadoPreparaciones(reg, "2026-11-28");
+  assert.equal(e.quedanHoy, 90);
+  const h = historialPreparaciones(reg, "2026-12-01");
+  assert.equal(h[0].hasta, "2026-11-28"); // ya no queda nada de la anterior
+  assert.equal(h[1].desde, "2026-11-29");
+});
+
+test("conteo manual en la primera preparación registrada", () => {
+  const reg = [{ fecha: "2026-11-28", bolsitas: 88, quedaban: 6 }];
+  assert.equal(estadoPreparaciones(reg, "2026-11-28").quedanHoy, 94);
+  const h = historialPreparaciones(reg, "2026-12-02");
+  assert.equal(h[0].desde, "2026-12-02"); // 29 nov – 1 dic se comen las 6 de antes
+});
