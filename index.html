@@ -11,7 +11,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐕</text></svg>">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <!-- ?v=: subir en cada cambio para que los navegadores no mezclen archivos viejos y nuevos -->
-  <link rel="stylesheet" href="styles.css?v=2026-11-28c">
+  <link rel="stylesheet" href="styles.css?v=2026-12-27a">
   <script>
     // Aplica el tema guardado antes de pintar, para que no parpadee. Claro por defecto.
     try { if (localStorage.getItem("apolo.tema") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
@@ -50,6 +50,8 @@
         <div class="inv-num"><span id="seg-quedan">0</span><span class="lbl">bolsitas hoy</span></div>
         <p id="seg-dias" class="hint"></p>
       </div>
+      <p class="datos-linea"><span id="seg-datos" class="hint small"></span>
+        <button id="seg-actualizar" class="link small" type="button">Actualizar</button></p>
       <div id="seg-plan" class="plan"></div>
 
       <div class="form-box">
@@ -80,7 +82,7 @@
       <p class="hint small">Cada preparación queda guardada con sus fechas; registrar una nueva no borra las anteriores.</p>
       <ul id="seg-registro" class="historial"></ul>
       <p class="hint small">Cuenta 2 bolsitas por día desde el día siguiente a cada preparación; lo que sobra
-        se suma a la siguiente (o, si se contaron, las que quedaban de verdad). El registro se guarda en este navegador y dispositivo.</p>
+        se suma a la siguiente (o, si se contaron, las que quedaban de verdad).</p>
     </section>
 
     <!-- Preparar con lo que hay: proporción exacta o ajustada, y tanda por tanda -->
@@ -223,6 +225,6 @@
 
   <footer class="wrap foot">Hecho con cariño para Apolo 🐾</footer>
 
-  <script type="module" src="js/app.js?v=2026-11-28c"></script>
+  <script type="module" src="js/app.js?v=2026-12-27a"></script>
 </body>
 </html>

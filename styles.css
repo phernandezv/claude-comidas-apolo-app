@@ -176,6 +176,9 @@ button, select, .seg label { touch-action: manipulation; }
 .inv-num { display: flex; align-items: baseline; gap: 8px; }
 .inv-num > span:first-child { font-size: 3rem; font-weight: 800; line-height: 1; color: var(--accent-strong); }
 .inv-num .lbl { color: var(--muted); }
+.datos-linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0 0; }
+.datos-linea .link { font-size: 0.85rem; }
+.btn:disabled { opacity: 0.6; cursor: progress; }
 .plan { display: grid; gap: 10px; margin-top: 14px; }
 .paso {
   display: flex;

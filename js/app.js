@@ -2,7 +2,8 @@ import {
   RACION, totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, planTandas, rendimiento,
   estadoPreparaciones, historialPreparaciones, mezclaAjustada, parTanda, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
-} from "./calc.js?v=2026-11-28c"; // misma versión que en index.html
+} from "./calc.js?v=2026-12-27a"; // misma versión que en index.html
+import { compartido, copiaRapida, cargar, enviar } from "./datos.js?v=2026-12-27a";
 
 const $ = (sel) => document.querySelector(sel);
 const nf = (dec) => new Intl.NumberFormat("es-CR", { maximumFractionDigits: dec });
@@ -240,19 +241,53 @@ function quedan() {
 }
 ["#q-prep", "#q-prep-unidad", "#q-usado", "#q-usado-unidad"].forEach((s) => $(s).addEventListener("input", quedan));
 
-// ---- Seguimiento de preparaciones (se guarda en localStorage de este navegador) ----
-const CLAVE_REGISTRO = "apolo.preparaciones.v1";
-// Punto de partida: la preparación del sábado 10 de octubre de 2026.
-const REGISTRO_INICIAL = [{ fecha: "2026-10-10", bolsitas: 102 }];
-let registro = REGISTRO_INICIAL;
-try {
-  const guardado = JSON.parse(localStorage.getItem(CLAVE_REGISTRO));
-  if (Array.isArray(guardado)) registro = guardado;
-} catch { /* sin almacenamiento: vale el registro inicial mientras la página esté abierta */ }
+// ---- Seguimiento de preparaciones (datos en la hoja de Google compartida: ver js/datos.js) ----
+// Se muestra de inmediato la última copia de este dispositivo y luego se actualiza desde la hoja.
+let registro = copiaRapida();
+let ultimaCarga = 0;
+const horaFmt = new Intl.DateTimeFormat("es-CR", { hour: "numeric", minute: "2-digit" });
 
-function guardarRegistro() {
-  try { localStorage.setItem(CLAVE_REGISTRO, JSON.stringify(registro)); } catch { /* idem */ }
+function estadoDatos(texto, tipo = "") {
+  const el = $("#seg-datos");
+  el.textContent = texto;
+  el.className = `hint small ${tipo}`;
 }
+
+async function recargar() {
+  if (!compartido) {
+    estadoDatos("Los datos se guardan solo en este dispositivo.");
+    return;
+  }
+  estadoDatos("Actualizando desde la hoja…");
+  try {
+    registro = await cargar();
+    ultimaCarga = Date.now();
+    estadoDatos(`☁️ Datos compartidos · actualizados a las ${horaFmt.format(new Date())}`);
+  } catch {
+    estadoDatos("⚠️ Sin conexión con la hoja: se muestra la última copia guardada en este dispositivo.", "warn");
+  }
+  pintarSeguimiento();
+  estimadoQuedaban();
+}
+
+// Agrega, corrige o borra en la hoja y vuelve a pintar con lo que devuelve.
+// Mientras guarda, `boton` queda deshabilitado. Devuelve false si no se pudo.
+async function guardar(accion, boton) {
+  const texto = boton?.textContent;
+  if (boton) { boton.disabled = true; boton.textContent = "Guardando…"; }
+  try {
+    registro = await enviar(accion);
+    if (compartido) estadoDatos(`☁️ Guardado en la hoja a las ${horaFmt.format(new Date())}`);
+    pintarSeguimiento();
+    estimadoQuedaban();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (boton) { boton.disabled = false; boton.textContent = texto; }
+  }
+}
+const SIN_GUARDAR = "No se pudo guardar en la hoja. Revisa la conexión a internet e inténtalo de nuevo.";
 
 // Fecha local de hoy como "AAAA-MM-DD".
 function hoyIso() {
@@ -358,6 +393,7 @@ function pintarSeguimiento() {
           <button class="btn cancelar" type="button">Cancelar</button>
         </div>
       </div>
+      <p class="prep-error warn small" hidden></p>
       <div class="prep-acciones">
         <button class="link corregir" type="button">Corregir las que quedaban</button>
         <button class="link quitar" type="button">Borrar</button>
@@ -370,7 +406,8 @@ function pintarSeguimiento() {
       campo.focus();
     });
     editar.querySelector(".cancelar").addEventListener("click", () => { editar.hidden = true; });
-    editar.querySelector(".guardar").addEventListener("click", () => {
+    const error = li.querySelector(".prep-error");
+    editar.querySelector(".guardar").addEventListener("click", async (ev) => {
       const texto = campo.value.trim();
       const q = texto === "" ? null : leer(campo);
       if (texto !== "" && q === null) {
@@ -378,19 +415,16 @@ function pintarSeguimiento() {
         campo.focus();
         return;
       }
-      const corregida = { fecha: original.fecha, bolsitas: original.bolsitas };
-      if (q !== null) corregida.quedaban = Math.floor(q);
-      registro = registro.map((x) => (x === original ? corregida : x));
-      guardarRegistro();
-      pintarSeguimiento();
-      estimadoQuedaban();
+      if (!(await guardar({ accion: "corregir", id: original.id, quedaban: q === null ? null : Math.floor(q) }, ev.currentTarget))) {
+        error.textContent = SIN_GUARDAR;
+        error.hidden = false;
+      }
     });
-    li.querySelector(".quitar").addEventListener("click", () => {
-      if (confirm(`¿Borrar la preparación del ${fecha(h.fecha)} (${h.bolsitas} bolsitas)?`)) {
-        registro = registro.filter((x) => x !== original);
-        guardarRegistro();
-        pintarSeguimiento();
-        estimadoQuedaban();
+    li.querySelector(".quitar").addEventListener("click", async (ev) => {
+      if (!confirm(`¿Borrar la preparación del ${fecha(h.fecha)} (${h.bolsitas} bolsitas)?`)) return;
+      if (!(await guardar({ accion: "borrar", id: original.id }, ev.currentTarget))) {
+        error.textContent = SIN_GUARDAR;
+        error.hidden = false;
       }
     });
     ul.append(li);
@@ -424,7 +458,7 @@ function estimadoQuedaban() {
 ["#seg-fecha", "#seg-bolsitas", "#seg-quedaban"].forEach((s) => $(s).addEventListener("input", () => mensaje("")));
 ["input", "change"].forEach((ev) => $("#seg-fecha").addEventListener(ev, estimadoQuedaban));
 
-$("#seg-registrar").addEventListener("click", () => {
+$("#seg-registrar").addEventListener("click", async (ev) => {
   const f = $("#seg-fecha").value;
   const n = Math.floor(leer($("#seg-bolsitas")) ?? 0);
   const textoQuedaban = $("#seg-quedaban").value.trim();
@@ -434,16 +468,20 @@ $("#seg-registrar").addEventListener("click", () => {
   if (textoQuedaban !== "" && q === null) {
     return mensaje("Las que quedaban tienen que ser un número (0 si no quedaba ninguna), o déjalo vacío.", "warn", $("#seg-quedaban"));
   }
-  const nueva = { fecha: f, bolsitas: n };
-  if (q !== null) nueva.quedaban = Math.floor(q);
-  registro = [...registro, nueva];
-  guardarRegistro();
+  const quedaban = q === null ? null : Math.floor(q);
+  if (!(await guardar({ accion: "agregar", fecha: f, bolsitas: n, quedaban }, ev.currentTarget))) {
+    return mensaje(SIN_GUARDAR, "warn");
+  }
   $("#seg-bolsitas").value = "";
   $("#seg-quedaban").value = "";
-  pintarSeguimiento();
-  estimadoQuedaban();
   mensaje(`✓ Registrada: ${fecha(f)}, ${n} ${plural(n, "bolsita", "bolsitas")}` +
-    (q !== null ? ` + ${nueva.quedaban} que quedaban (contadas).` : "."), "ok");
+    (quedaban !== null ? ` + ${quedaban} que quedaban (contadas).` : "."), "ok");
+});
+$("#seg-actualizar").addEventListener("click", recargar);
+// Al volver a la app (por ejemplo, desde otra app en el iPhone), traer lo que hayan registrado otros.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && compartido && Date.now() - ultimaCarga > 30000) recargar();
 });
 pintarSeguimiento();
 estimadoQuedaban();
+recargar();
