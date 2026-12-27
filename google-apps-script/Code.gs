@@ -1,3 +1,8 @@
+/**
+ * @OnlyCurrentDoc
+ * Limita el permiso a ESTA hoja: el script no puede ver ni tocar ninguna otra.
+ */
+
 // Guarda el registro de preparaciones de "Comidas de Apolo" en esta hoja de Google,
 // para que todos los que abran la app vean los mismos datos.
 //
