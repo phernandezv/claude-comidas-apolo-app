@@ -4,7 +4,7 @@
 // los datos viven en una hoja de Google y todos los que abren la app ven lo mismo; este
 // navegador guarda solo una copia para mostrar algo si no hay conexión.
 // Sin API_URL, todo queda en este navegador (como antes).
-export const API_URL = "";
+export const API_URL = "https://script.google.com/macros/s/AKfycbwCpI3KspaTkWAKRz_OL6awittXSsX3ll2-y2hzFp5pcJpWxNx8wmu7Pn6SLLSgZ_W4Rw/exec";
 
 const CLAVE_LOCAL = "apolo.preparaciones.v1";
 const CLAVE_COPIA = "apolo.preparaciones.copia.v1";

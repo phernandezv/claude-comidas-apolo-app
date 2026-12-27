@@ -2,8 +2,8 @@ import {
   RACION, totalDia, gramosBolsita, carneBolsita, verduraBolsita, proporcion,
   desdeCarne, desdeVerdura, conLoQueTengo, paraDias, aGramos, cuantoQueda, planTandas, rendimiento,
   estadoPreparaciones, historialPreparaciones, mezclaAjustada, parTanda, sumarDias, diasEntre, DIAS_POR_PREPARACION, bolsitasPorPreparacion,
-} from "./calc.js?v=2026-12-27a"; // misma versión que en index.html
-import { compartido, copiaRapida, cargar, enviar } from "./datos.js?v=2026-12-27a";
+} from "./calc.js?v=2026-12-27b"; // misma versión que en index.html
+import { compartido, copiaRapida, cargar, enviar } from "./datos.js?v=2026-12-27b";
 
 const $ = (sel) => document.querySelector(sel);
 const nf = (dec) => new Intl.NumberFormat("es-CR", { maximumFractionDigits: dec });
